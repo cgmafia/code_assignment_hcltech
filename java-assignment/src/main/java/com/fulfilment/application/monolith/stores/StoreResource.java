@@ -80,20 +80,23 @@ public class StoreResource {
     @Path("{id}")
     @Transactional
     public Store patch(Long id, Store updatedStore) {
-        if (updatedStore.name == null) {
-            throw new WebApplicationException("Store Name was not set on request.", 422);
-        }
         Store entity = Store.findById(id);
         if (entity == null) {
             throw new WebApplicationException("Store with id of " + id + " does not exist.", 404);
         }
 
-        if (entity.name != null) entity.name = updatedStore.name;
+        // Proper partial update logic
+        if (updatedStore.name != null) {
+            entity.name = updatedStore.name;
+        }
+
+        // Note: quantityProductsInStock is a primitive int. We check for != 0,
+        // but in a production system, this should be an Integer to allow setting it to 0 explicitly.
         if (updatedStore.quantityProductsInStock != 0) {
             entity.quantityProductsInStock = updatedStore.quantityProductsInStock;
         }
-        entity.persist();
 
+        entity.persist();
         registerLegacySync(() -> legacyStoreManagerGateway.updateStoreOnLegacySystem(entity));
 
         return entity;

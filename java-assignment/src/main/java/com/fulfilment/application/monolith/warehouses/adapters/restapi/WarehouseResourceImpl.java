@@ -10,6 +10,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response; // <-- ADDED
 import java.util.List;
 
 @RequestScoped
@@ -27,12 +28,14 @@ public class WarehouseResourceImpl implements WarehouseResource {
                 .toList();
     }
 
+    // NOTE: If the generated interface forces 'Warehouse' return type, change this back to 'Warehouse' 
+    // and rely on Quarkus OpenAPI generator's automatic 201 mapping, or modify the YAML to allow Response.
     @Override
     public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
         try {
             com.fulfilment.application.monolith.warehouses.domain.models.Warehouse domain = toDomain(data);
             createUseCase.create(domain);
-            return toApiWarehouse(domain);
+            return toApiWarehouse(domain); // <-- REVERTED: Returns Warehouse, not Response
         } catch (IllegalArgumentException e) {
             throw new WebApplicationException(e.getMessage(), 400);
         }

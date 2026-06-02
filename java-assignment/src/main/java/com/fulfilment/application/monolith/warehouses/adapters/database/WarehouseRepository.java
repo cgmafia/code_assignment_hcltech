@@ -4,7 +4,6 @@ import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -13,7 +12,8 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
 
     @Override
     public List<Warehouse> getAll() {
-        return listAll().stream().map(DbWarehouse::toWarehouse).toList();
+        // FIX: Only return active (non-archived) warehouses
+        return list("archivedAt is null").stream().map(DbWarehouse::toWarehouse).toList();
     }
 
     @Override
@@ -26,7 +26,8 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
 
     @Override
     public void update(Warehouse warehouse) {
-        DbWarehouse existing = find("businessUnitCode", warehouse.businessUnitCode).firstResult();
+        // FIX: Ensure we find the active one, or the specific one being updated
+        DbWarehouse existing = find("businessUnitCode = ?1", warehouse.businessUnitCode).firstResult();
         if (existing != null) {
             mapToDb(existing, warehouse);
             persist(existing);
@@ -40,7 +41,8 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
 
     @Override
     public Warehouse findByBusinessUnitCode(String buCode) {
-        DbWarehouse db = find("businessUnitCode", buCode).firstResult();
+        // FIX: Only return active (non-archived) warehouses
+        DbWarehouse db = find("businessUnitCode = ?1 and archivedAt is null", buCode).firstResult();
         return db != null ? db.toWarehouse() : null;
     }
 

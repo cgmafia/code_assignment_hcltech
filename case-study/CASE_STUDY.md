@@ -16,6 +16,9 @@ From a system design perspective, the current data model tracks `Warehouse`, `St
 - Are there existing ERP or GL systems that already hold cost data, or should this application act as the primary cost capture layer?
 - How will we handle cost allocation for shared infrastructure (e.g., a warehouse serving multiple stores)? We need a configurable allocation rule engine rather than hard-coded logic.
 
+**My Take:** 
+The trap many teams fall into is assuming costs map 1:1 to a single entity. In reality, shared resources (e.g., one warehouse serving three stores) make static allocation inaccurate, especially during peak seasons. In my past projects, I’ve solved this by implementing Activity-Based Costing (ABC) driven by an immutable event stream. Instead of batch-reconciling at month-end, every operational action (e.g., "pallet moved") publishes a cost event with a specific cost-center tag. This decouples operational throughput from financial ledger updates and provides real-time, auditable cost-per-order metrics.
+
 ## Scenario 2: Cost Optimization Strategies
 **Situation**: The company wants to identify and implement cost optimization strategies for its fulfillment operations. The goal is to reduce overall costs without compromising service quality.
 
@@ -31,6 +34,9 @@ Identifying and prioritizing these strategies requires a baseline of measurable 
 - How are service quality metrics defined and measured? Optimization must be constrained by SLA thresholds to avoid hidden customer experience degradation.
 - Do we have historical operational data sufficient to run simulation models, or do we need to implement telemetry collection first?
 - From a technical standpoint, implementing an optimization engine would require integrating time-series operational data with constraint solvers or predictive models. How comfortable is the current infrastructure with real-time analytics or batch data pipelines?
+
+**My Take:** 
+Optimization shouldn't be about blanket cost-cutting, which degrades service quality. It’s about improving unit economics. I start by establishing a baseline of measurable KPIs: inventory turnover, capacity utilization, and cost-per-order. I then run an impact-versus-effort analysis. Quick wins usually involve liquidating deadstock or consolidating underutilized routes. For long-term gains, I’d advocate for integrating historical operational data with a constraint solver to dynamically suggest optimal inventory placement, reducing pick-path and transportation distances.
 
 ## Scenario 3: Integration with Financial Systems
 **Situation**: The Cost Control Tool needs to integrate with existing financial systems to ensure accurate and timely cost data. The integration should support real-time data synchronization and reporting.
@@ -48,6 +54,9 @@ To ensure seamless data synchronization, I recommend an API-first approach suppl
 - What are the reconciliation requirements? Should the system generate daily variance reports, or is month-end reconciliation sufficient?
 - How will schema versioning and backward compatibility be managed to avoid disrupting financial reporting during system upgrades?
 
+**My Take:** 
+Financial systems are intolerant of duplicates and race conditions. A tight, synchronous REST coupling between the fulfillment platform and the ERP is a major red flag; a transient network failure can lead to cascading retries and duplicated ledger entries. I would enforce an eventual consistency model using an idempotent message queue (e.g., Kafka or SQS). Every cost event must carry a unique idempotency key. If the financial system fails to process it, the message goes to a Dead Letter Queue (DLQ) for manual reconciliation, ensuring zero data loss and no duplicate postings.
+
 ## Scenario 4: Budgeting and Forecasting
 **Situation**: The company needs to develop budgeting and forecasting capabilities for its fulfillment operations. The goal is to predict future costs and allocate resources effectively.
 
@@ -64,6 +73,9 @@ Designing a system to support accurate forecasting requires clean historical dat
 - How will we handle seasonality and external market factors? The system should allow manual overrides and scenario tagging (e.g., "peak season," "supply disruption").
 - What is the approval workflow for budget adjustments? Integrating version control and audit trails for budget changes is necessary for compliance and accountability.
 
+**My Take:** 
+Static annual budgets fail in fulfillment because they can't adapt to supply chain shocks or demand spikes. I advocate for driver-based rolling forecasts. Technically, this means separating transactional operational data from analytical planning data. I would design a forecasting module that ingests historical fulfillment metrics and allows operations teams to adjust assumptions (e.g., "increase expected volume by 15% for Q4"). The system then automatically recalculates the projected budget and tracks budget-versus-actual variance in near real-time.
+
 ## Scenario 5: Cost Control in Warehouse Replacement
 **Situation**: The company is planning to replace an existing Warehouse with a new one. The new Warehouse will reuse the Business Unit Code of the old Warehouse. The old Warehouse will be archived, but its cost history must be preserved.
 
@@ -79,6 +91,9 @@ Preserving cost history is critical for three reasons: audit compliance, perform
 - What is the expected dual-run period? Longer overlaps increase cost complexity and require clear sunset rules for legacy cost allocation.
 - How will depreciation and asset transfers be handled in the financial ledger? The system should maintain an immutable link between the archived warehouse and its successor using the Business Unit Code.
 - From an architectural standpoint, the current soft-delete (`archivedAt`) approach is a good start, but we should also implement a cost ledger table that records financial snapshots at the time of archival. This ensures historical reports remain accurate even after the operational record is closed.
+
+**My Take:** 
+Reusing the Business Unit Code is a smart Domain-Driven Design choice to maintain historical continuity. However, the operational trap is the "dual-running" period, where costs from both the old and new facilities bleed into the same business unit, skewing performance metrics. To control this, I would enforce a strict system-level "cut-over" date. Any transactions occurring during the overlap period must be tagged with a specific "migration" cost-center code. This isolates transitional expenses (like decommissioning or double-staffing) so they don't pollute the baseline performance metrics of the new warehouse.
 
 ## Instructions for Candidates
 Before starting the case study, read the [BRIEFING.md](BRIEFING.md) to quickly understand the domain, entities, business rules, and other relevant details.

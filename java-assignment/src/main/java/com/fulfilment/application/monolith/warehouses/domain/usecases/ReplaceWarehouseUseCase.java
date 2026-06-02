@@ -4,12 +4,11 @@ import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
 import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import jakarta.enterprise.context.ApplicationScoped;
-
+import jakarta.transaction.Transactional; // <-- ADDED
 import java.time.LocalDateTime;
 
 @ApplicationScoped
 public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
-
     private final WarehouseStore warehouseStore;
 
     public ReplaceWarehouseUseCase(WarehouseStore warehouseStore) {
@@ -17,6 +16,7 @@ public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
     }
 
     @Override
+    @Transactional // <-- ADDED
     public void replace(Warehouse newWarehouse) {
         Warehouse oldWarehouse = warehouseStore.findByBusinessUnitCode(newWarehouse.businessUnitCode);
         if (oldWarehouse == null || oldWarehouse.archivedAt != null) {

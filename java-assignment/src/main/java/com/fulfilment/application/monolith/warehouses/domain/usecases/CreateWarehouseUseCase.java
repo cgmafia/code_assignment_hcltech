@@ -6,10 +6,10 @@ import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehou
 import com.fulfilment.application.monolith.warehouses.domain.ports.LocationResolver;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional; // <-- ADDED
 
 @ApplicationScoped
 public class CreateWarehouseUseCase implements CreateWarehouseOperation {
-
     private final WarehouseStore warehouseStore;
     private final LocationResolver locationResolver;
 
@@ -19,6 +19,7 @@ public class CreateWarehouseUseCase implements CreateWarehouseOperation {
     }
 
     @Override
+    @Transactional // <-- ADDED
     public void create(Warehouse warehouse) {
         Location loc = locationResolver.resolveByIdentifier(warehouse.location);
         if (loc == null) {
